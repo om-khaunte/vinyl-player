@@ -29,6 +29,18 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeCodeForTokens(code, redirectUri);
 
+    if (!tokens.refresh_token) {
+      return new NextResponse(
+        `<!DOCTYPE html>
+        <html><body style="font-family:system-ui;background:#0a0a0a;color:#fff;padding:2rem;max-width:40rem;margin:0 auto;line-height:1.6">
+          <h1>No refresh token returned</h1>
+          <p>Spotify did not return a <code>refresh_token</code>. Revoke app access in Spotify account settings, then try again.</p>
+          <p><a href="/api/auth/spotify" style="color:#1db954">Try again</a></p>
+        </body></html>`,
+        { headers: { "Content-Type": "text/html" } },
+      );
+    }
+
     return new NextResponse(
       `<!DOCTYPE html>
       <html>
@@ -40,13 +52,19 @@ export async function GET(request: NextRequest) {
             code { display: block; background: #1a1a1a; padding: 1rem; border-radius: 0.5rem; word-break: break-all; font-size: 0.85rem; margin: 1rem 0; }
             a { color: #1db954; }
             .warn { color: #fbbf24; font-size: 0.9rem; }
+            ol { padding-left: 1.25rem; }
           </style>
         </head>
         <body>
           <h1>Connected to Spotify</h1>
-          <p>Add this refresh token to your Vercel environment variables as <strong>SPOTIFY_REFRESH_TOKEN</strong>:</p>
+          <p>Copy this into <strong>.env.local</strong> (local) and/or Vercel env vars as <strong>SPOTIFY_REFRESH_TOKEN</strong>:</p>
           <code>${tokens.refresh_token}</code>
-          <p class="warn">Keep this secret. Redeploy after adding it.</p>
+          <ol>
+            <li>Do not wrap it in quotes</li>
+            <li>Restart <code>npm run dev</code> after saving <code>.env.local</code></li>
+            <li>On Vercel: update the env var, then redeploy</li>
+          </ol>
+          <p class="warn">Keep this secret. Client ID + secret must be from the same Spotify app you just authorized.</p>
           <p><a href="/">Open vinyl player →</a></p>
         </body>
       </html>`,
